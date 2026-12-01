@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 const MENU = [
   { href: "/", label: "Dashboard" },
   { href: "/jadwal", label: "Jadwal" },
+  { href: "/template", label: "Template" },
   { href: "/nomor", label: "Nomor WhatsApp" },
   { href: "/kendala", label: "Laporan Kendala" },
 ];

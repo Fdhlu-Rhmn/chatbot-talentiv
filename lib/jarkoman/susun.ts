@@ -1,5 +1,6 @@
 import { terapkanOverride, type Override } from "./efektif";
 import { kirimEfektif, terbuka, type JarkomanRow } from "./rencana";
+import { TEMPLATE_BAWAAN } from "./penanda";
 import { renderJarkoman, type HasilRender } from "./template";
 import type { Jenis, Kelas, Sesi } from "./types";
 
@@ -15,7 +16,12 @@ export interface DataJarkoman {
   sesi: Sesi[];
   override: Override[];
   jarkoman: JarkomanRow[];
+  template?: TemplateTersimpan;
 }
+
+// Template yang diedit admin; jenis yang belum pernah diedit memakai teks bawaan.
+export type TemplateTersimpan = Partial<Record<Jenis, string>>;
+export const teksTemplate = (d: { template?: TemplateTersimpan }, jenis: Jenis) => d.template?.[jenis] ?? TEMPLATE_BAWAAN[jenis];
 
 export interface JarkomanTersusun {
   kelas: Kelas;
@@ -52,7 +58,7 @@ export function susunJarkoman(d: DataJarkoman, j: JarkomanRow, now: Date = new D
     sesi: sesi?.data ?? null,
     mulai: (sesi?.data ?? perdana).mulai,
     kirimAt,
-    hasil: renderJarkoman(j.jenis, { kelas: kelas.data, sesi: sesi?.data ?? null, perdana, kirimAt }),
+    hasil: renderJarkoman(j.jenis, { kelas: kelas.data, sesi: sesi?.data ?? null, perdana, kirimAt }, teksTemplate(d, j.jenis)),
     sumberKelas: kelas.sumber,
     sumberSesi: sesi?.sumber ?? null,
   };

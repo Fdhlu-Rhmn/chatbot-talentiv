@@ -1,11 +1,15 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+
+// PGlite butuh beberapa detik per database baru; di bawah beban suite penuh bisa lewat batas default 5 detik.
+vi.setConfig({ testTimeout: 30_000 });
 
 async function dbBaru() {
   const db = new PGlite();
   await db.exec("create role anon; create role authenticated;");
   await db.exec(readFileSync("supabase/migrations/0001_skema.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0003_template.sql", "utf8"));
   return db;
 }
 
@@ -72,4 +76,11 @@ test("I4: gagal_dari_meta menjadwalkan ulang lalu gagal setelah 3 percobaan", as
   const b = await ins(2, "wamid.b");
   await db.query("select gagal_dari_meta('wamid.b', 'x')");
   expect((await db.query<{ status: string }>("select status from jarkoman where id = $1", [b])).rows[0].status).toBe("gagal");
+});
+
+test("template: satu baris per jenis, isi tidak boleh kosong", async () => {
+  const db = await dbBaru();
+  await db.query("insert into template (jenis, isi) values ('h7', 'Hai {nama_kelas}')");
+  await expect(db.query("insert into template (jenis, isi) values ('h7', 'lagi')")).rejects.toThrow();
+  await expect(db.query("insert into template (jenis, isi) values ('h1', '   ')")).rejects.toThrow();
 });

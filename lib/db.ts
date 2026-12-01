@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Override } from "@/lib/jarkoman/efektif";
 import { ambilSemua } from "@/lib/ambil";
 import { perubahanSync, rencanakanJarkoman, type JarkomanRow, type UbahSync } from "@/lib/jarkoman/rencana";
+import type { TemplateTersimpan } from "@/lib/jarkoman/susun";
 import type { Kelas, Sesi } from "@/lib/jarkoman/types";
 import { ambilDataSumber } from "@/lib/sumber";
 
@@ -25,6 +26,7 @@ export const keJarkoman = (r: any): JarkomanRow & { id: string; confirmedAt: Dat
   confirmedAt: tgl(r.confirmed_at), percobaan: r.percobaan, error: r.error,
 });
 export const keOverride = (r: any): Override => ({ entitas: r.entitas, entitasId: r.entitas_id, field: r.field, nilai: r.nilai });
+export const keTemplate = (rows: any[]): TemplateTersimpan => Object.fromEntries(rows.map((r) => [r.jenis, r.isi]));
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 const KOLOM_DB: Record<string, string> = {
@@ -53,11 +55,12 @@ const tabel = <T>(db: Db, nama: string, urut?: string) =>
   });
 
 export async function muatSemua(db: Db) {
-  const [kelas, sesi, override, jarkoman, pengaturan] = await Promise.all([
+  const [kelas, sesi, override, jarkoman, template, pengaturan] = await Promise.all([
     tabel(db, "kelas", "nama"),
     tabel(db, "sesi", "mulai"),
     tabel(db, "override"),
     tabel(db, "jarkoman", "kirim_at"),
+    tabel(db, "template", "jenis"),
     db.from("pengaturan").select("*").eq("id", 1).single(),
   ]);
   return {
@@ -65,6 +68,7 @@ export async function muatSemua(db: Db) {
     sesi: sesi.map(keSesi),
     override: override.map(keOverride),
     jarkoman: jarkoman.map(keJarkoman),
+    template: keTemplate(template),
     pengaturan: cek(pengaturan) as { admin_wa: string | null; sinkron_terakhir: string | null },
   };
 }
@@ -79,11 +83,12 @@ export async function muatUntukDispatch(db: Db, now: Date) {
     )
   ).map(keJarkoman);
   const kelasIds = [...new Set(jarkoman.map((j) => j.kelasId))];
-  if (!kelasIds.length) return { kelas: [], sesi: [], override: [], jarkoman, adminWa: null as string | null };
-  const [kelas, sesi, override, pengaturan] = await Promise.all([
+  if (!kelasIds.length) return { kelas: [], sesi: [], override: [], jarkoman, template: {}, adminWa: null as string | null };
+  const [kelas, sesi, override, template, pengaturan] = await Promise.all([
     ambilSemua<Record<string, unknown>>((a, b) => db.from("kelas").select("*").in("id", kelasIds).order("id").range(a, b)),
     ambilSemua<Record<string, unknown>>((a, b) => db.from("sesi").select("*").in("kelas_id", kelasIds).order("id").range(a, b)),
     tabel<Record<string, unknown>>(db, "override"),
+    tabel<Record<string, unknown>>(db, "template", "jenis"),
     db.from("pengaturan").select("admin_wa").eq("id", 1).single(),
   ]);
   return {
@@ -91,6 +96,7 @@ export async function muatUntukDispatch(db: Db, now: Date) {
     sesi: sesi.map(keSesi),
     override: override.map(keOverride),
     jarkoman,
+    template: keTemplate(template),
     adminWa: (cek(pengaturan) as { admin_wa: string | null }).admin_wa,
   };
 }

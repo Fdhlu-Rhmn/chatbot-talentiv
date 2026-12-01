@@ -36,3 +36,8 @@ test("input datetime-local dibaca sebagai WIB", () => {
   expect(dariInputWib("2026-11-14T19:00")).toEqual(d);
   expect(dariInputWib("bukan tanggal")).toBeNull();
 });
+
+test("variabel yang tidak ada di template tidak ditampilkan", () => {
+  const v = daftarVariabel("h7", t, wib(2026, 11, 14, 9, 0), "Hai {nama_kelas} {link_tna}");
+  expect(v.map((x) => x.field)).toEqual(["nama", "linkTna"]);
+});

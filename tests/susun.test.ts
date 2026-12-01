@@ -42,3 +42,8 @@ test("I1: kirim terlambat dirender dengan jam sekarang, setelah terkirim dengan 
   const terkirim = susunJarkoman(data, row({ jenis: "pengingat", kirimAt: wib(2026, 12, 2, 19, 0), status: "notif_terkirim", notifiedAt: now }), wib(2026, 12, 3, 7, 0))!;
   expect(terkirim.kirimAt).toEqual(now);
 });
+
+test("template tersimpan dipakai saat menyusun", () => {
+  const data = { kelas: [kelas], sesi: [sesi("s1", 1, "x"), sesi("s2", 2, "y")], override: [], jarkoman: [], template: { presensi: "Hai {nama_kelas}" } };
+  expect(susunJarkoman(data, row({}))!.hasil.teks).toBe("Hai Kelas A");
+});

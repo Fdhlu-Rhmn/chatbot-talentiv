@@ -34,3 +34,10 @@ test("parameter tidak dikenal diabaikan", () => {
   expect(r.seasonAktif).toBe("November 2026");
   expect(r.kelasTerpilih).toHaveLength(3);
 });
+
+test("label batch membuang season, dan nama program kalau program dipilih", () => {
+  const batch = (p: Parameters<typeof siapkanDashboard>[1]) =>
+    siapkanDashboard(data, p, now).filter.find((f) => f.nama === "batch")!.opsi.find((o) => o.value === "mock-da-7")!.label;
+  expect(batch({})).toBe("Data Analyst Fast Track Batch 7");
+  expect(batch({ program: "Data Analyst Fast Track" })).toBe("Batch 7");
+});

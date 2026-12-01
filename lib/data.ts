@@ -20,7 +20,7 @@ function dataDemo(): DataDashboard {
       ...r, id: `${r.jenis}--${r.sesiId ?? r.kelasId}`, confirmedAt: null,
     })),
   );
-  return { kelas, sesi, override: [], jarkoman, pengaturan: { admin_wa: null, sinkron_terakhir: null } };
+  return { kelas, sesi, override: [], jarkoman, template: {}, pengaturan: { admin_wa: null, sinkron_terakhir: null } };
 }
 
 export async function muatDashboard(): Promise<DataDashboard> {
