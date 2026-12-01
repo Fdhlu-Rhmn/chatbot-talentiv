@@ -1,4 +1,5 @@
 "use client";
+import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export interface OpsiFilter {
@@ -10,27 +11,28 @@ export interface OpsiFilter {
 
 // Ubah satu filter = buang filter turunannya dan pilihan jarkoman.
 const TURUNAN: Record<OpsiFilter["nama"], string[]> = {
-  season: ["program", "batch", "j"],
-  program: ["batch", "j"],
-  batch: ["j"],
-  jenis: ["j"],
+  season: ["program", "batch", "j", "hal"],
+  program: ["batch", "j", "hal"],
+  batch: ["j", "hal"],
+  jenis: ["j", "hal"],
 };
 
-export function Filter({ filter }: { filter: OpsiFilter[] }) {
+export function Filter({ filter, ringkas = false }: { filter: OpsiFilter[]; ringkas?: boolean }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
+  const [pending, start] = useTransition();
 
   function ubah(nama: OpsiFilter["nama"], nilai: string) {
     const q = new URLSearchParams(sp.toString());
     if (nilai) q.set(nama, nilai);
     else q.delete(nama);
     TURUNAN[nama].forEach((k) => q.delete(k));
-    router.push(`${path}?${q.toString()}`);
+    start(() => router.push(`${path}?${q.toString()}`, { scroll: !ringkas }));
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className={`grid grid-cols-2 gap-3 transition-opacity ${ringkas ? "sm:max-w-xl" : "lg:grid-cols-4"} ${pending ? "opacity-60" : ""}`}>
       {filter.map((f) => (
         <label key={f.nama} className="text-xs font-semibold text-ink-muted">
           {f.label}
@@ -42,6 +44,7 @@ export function Filter({ filter }: { filter: OpsiFilter[] }) {
           </select>
         </label>
       ))}
+      {pending && <p aria-busy="true" role="status" className="col-span-full text-xs text-ink-muted">Memuat data…</p>}
     </div>
   );
 }

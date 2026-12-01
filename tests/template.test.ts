@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { TEMPLATE_BAWAAN } from "@/lib/jarkoman/penanda";
 import { renderJarkoman } from "@/lib/jarkoman/template";
 import type { Kelas, Sesi } from "@/lib/jarkoman/types";
 import { wib } from "@/lib/jarkoman/waktu";
@@ -51,4 +52,28 @@ test("field kosong ditandai", () => {
   const r = renderJarkoman("presensi", { kelas: kelasBase, sesi, perdana: sesi, kirimAt: wib(2026, 11, 14, 11, 0) });
   expect(r.kosong).toEqual(["Link presensi"]);
   expect(r.teks).toContain("[Link presensi belum diisi]");
+});
+
+test("teks template kustom dipakai, variabel tetap dari data", () => {
+  const r = renderJarkoman("presensi", { kelas: kelasBase, sesi: sesiBase, perdana: sesiBase, kirimAt: wib(2026, 11, 14, 11, 0) },
+    "Halo {nama_kelas}, isi {link_presensi} sebelum {jam_tutup_presensi}");
+  expect(r.teks).toBe(`Halo ${kelasBase.nama}, isi ${sesiBase.linkPresensi} sebelum 13.00`);
+});
+
+test("variabel yang dihapus dari template tidak dihitung kosong", () => {
+  const sesi = { ...sesiBase, zoomLink: null };
+  const ctx = { kelas: kelasBase, sesi, perdana: sesi, kirimAt: wib(2026, 11, 14, 7, 0) };
+  expect(renderJarkoman("pengingat", ctx).kosong).toContain("Link Zoom");
+  expect(renderJarkoman("pengingat", ctx, TEMPLATE_BAWAAN.pengingat.replace("{link_zoom}", "")).kosong).not.toContain("Link Zoom");
+});
+
+test("profil mentor kosong menghapus barisnya", () => {
+  const sesi = { ...sesiBase, mentorProfil: [] };
+  const r = renderJarkoman("pengingat", { kelas: kelasBase, sesi, perdana: sesi, kirimAt: wib(2026, 11, 14, 7, 0) });
+  expect(r.teks).toContain("*Irfan Widyanto*\n\nJangan lupa");
+});
+
+test("penanda sesi di H-7 tidak membuat error", () => {
+  const r = renderJarkoman("h7", { kelas: kelasBase, sesi: null, perdana: sesiBase, kirimAt: wib(2026, 11, 7, 10, 0) }, "Zoom: {link_zoom}");
+  expect(r.teks).toBe("Zoom: [Link Zoom belum diisi]");
 });

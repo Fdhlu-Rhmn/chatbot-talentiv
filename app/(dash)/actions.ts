@@ -2,6 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { modeDemo } from "@/lib/data";
 import { jalankanSync } from "@/lib/db";
+import { validasiTemplate } from "@/lib/jarkoman/penanda";
+import type { Jenis } from "@/lib/jarkoman/types";
 import { dariInputWib } from "@/lib/jarkoman/waktu";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -91,4 +93,28 @@ export async function simpanAdminWa(nomor: string) {
 
 export async function ubahStatusKendala(id: string, status: "baru" | "selesai") {
   return jalankan((db) => db.from("kendala").update({ status }).eq("id", id));
+}
+
+const JENIS_SAH: Jenis[] = ["h7", "h1", "pengingat", "presensi"];
+
+// Validasi di server: penanda salah ditolak; penanda bawaan yang dihapus butuh konfirmasi admin.
+export async function simpanTemplate(
+  jenis: Jenis, isi: string, konfirmasiHilang: boolean,
+): Promise<HasilAksi | { ok: false; hilang: string[] }> {
+  if (!JENIS_SAH.includes(jenis)) return { ok: false, pesan: "Jenis template tidak dikenal" };
+  const { galat, hilang } = validasiTemplate(jenis, isi);
+  if (galat.length) return { ok: false, pesan: galat.join(". ") };
+  if (hilang.length && !konfirmasiHilang) return { ok: false, hilang };
+  return jalankan(async (db) => {
+    const { data } = await db.auth.getUser();
+    return db.from("template").upsert(
+      { jenis, isi, oleh: data.user?.email ?? null, diperbarui_at: new Date().toISOString() },
+      { onConflict: "jenis" },
+    );
+  });
+}
+
+export async function kembalikanTemplate(jenis: Jenis) {
+  if (!JENIS_SAH.includes(jenis)) return { ok: false, pesan: "Jenis template tidak dikenal" } as HasilAksi;
+  return jalankan((db) => db.from("template").delete().eq("jenis", jenis));
 }

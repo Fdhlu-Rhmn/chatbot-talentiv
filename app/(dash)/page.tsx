@@ -8,19 +8,15 @@ import { BadgeStatus, JudulHalaman, Kartu, tanpaSeason } from "@/components/ui";
 import { modeDemo, muatDashboard } from "@/lib/data";
 import { siapkanDashboard, type ParamDashboard } from "@/lib/jarkoman/dashboard";
 import { kirimEfektif } from "@/lib/jarkoman/rencana";
-import { LABEL_JENIS } from "@/lib/jarkoman/susun";
+import { LABEL_JENIS, teksTemplate } from "@/lib/jarkoman/susun";
 import type { Jenis } from "@/lib/jarkoman/types";
-import { daftarVariabel, JUMLAH_VARIABEL } from "@/lib/jarkoman/variabel";
+import { daftarVariabel, jumlahVariabel } from "@/lib/jarkoman/variabel";
 import { keInputWib, tanggalPendek } from "@/lib/jarkoman/waktu";
 
 export const dynamic = "force-dynamic";
 
-const KET_TEMPLATE: Record<Jenis, string> = {
-  h7: `Gambar + teks · ${JUMLAH_VARIABEL.h7} variabel`,
-  h1: "Sama dengan H-7",
-  pengingat: `Teks · ${JUMLAH_VARIABEL.pengingat} variabel`,
-  presensi: `Teks · ${JUMLAH_VARIABEL.presensi} variabel`,
-};
+const ketTemplate = (jenis: Jenis, teks: string) =>
+  `${jenis === "h7" || jenis === "h1" ? "Gambar + teks" : "Teks"} · ${jumlahVariabel(teks)} variabel`;
 const WAKTU_KIRIM: Record<Jenis, string> = {
   h7: "Dikirim ke grup WhatsApp kelas · H-7 dari sesi perdana",
   h1: "Dikirim ke grup WhatsApp kelas · H-1 dari sesi perdana",
@@ -28,10 +24,12 @@ const WAKTU_KIRIM: Record<Jenis, string> = {
   presensi: "Dikirim ke grup WhatsApp kelas · setelah sesi selesai",
 };
 
-const urlDengan = (p: ParamDashboard, ubah: ParamDashboard) => {
+const urlDengan = (p: ParamDashboard, ubah: ParamDashboard, hash = "") => {
   const q = new URLSearchParams(Object.entries({ ...p, ...ubah }).filter(([, v]) => v) as [string, string][]);
-  return `/?${q.toString()}`;
+  return `/?${q.toString()}${hash}`;
 };
+
+const PER_HALAMAN = 10;
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<ParamDashboard> }) {
   const p = await searchParams;
@@ -43,6 +41,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const waTerhubung = Boolean(process.env.WA_PHONE_NUMBER_ID && process.env.WA_TOKEN);
   const aktif = d.kelasTerpilih.filter((k) => k.otomasiAktif).length;
   const semuaAktif = d.kelasTerpilih.length > 0 && aktif === d.kelasTerpilih.length;
+  const jumlahHal = Math.max(1, Math.ceil(d.baris.length / PER_HALAMAN));
+  const hal = Math.min(Math.max(1, Number(p.hal) || 1), jumlahHal);
+  const barisHal = d.baris.slice((hal - 1) * PER_HALAMAN, hal * PER_HALAMAN);
+  const filterTabel = d.filter.filter((f) => f.nama === "program" || f.nama === "jenis");
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5">
@@ -78,7 +80,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <p className="font-semibold">
             {data.pengaturan.sinkron_terakhir ? tanggalPendek(new Date(data.pengaturan.sinkron_terakhir)) : "Belum pernah"}
           </p>
-          {demo ? <p className="text-xs text-ink-muted">Otomatis setiap jam</p> : <TombolSinkron />}
+          {demo ? <p className="text-xs text-ink-muted">Otomatis setiap 5 menit</p> : <TombolSinkron />}
         </div>
       </Kartu>
 
@@ -95,7 +97,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <Link key={jenis} href={urlDengan(p, { jenis, j: undefined })} aria-current={pilih ? "true" : undefined}
                     className={`block rounded-xl border px-3 py-2.5 ${pilih ? "border-cta/40 bg-[#DDF3EF]" : "border-transparent hover:bg-latar"}`}>
                     <p className="text-sm font-semibold">{LABEL_JENIS[jenis]}</p>
-                    <p className="text-xs text-ink-muted">{KET_TEMPLATE[jenis]}</p>
+                    <p className="text-xs text-ink-muted">{ketTemplate(jenis, teksTemplate(data, jenis))}</p>
                   </Link>
                 );
               })}
@@ -105,7 +107,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Kartu className="lg:sticky lg:top-6">
             <KolomVariabel
               judul={`Variabel · ${LABEL_JENIS[t.j.jenis]}`}
-              variabel={daftarVariabel(t.j.jenis, t.t, d.perdana.get(t.j.kelasId)!.mulai)}
+              variabel={daftarVariabel(t.j.jenis, t.t, d.perdana.get(t.j.kelasId)!.mulai, teksTemplate(data, t.j.jenis))}
             />
           </Kartu>
 
@@ -137,10 +139,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
 
       <Kartu>
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <div id="jadwal" className="mb-3 flex scroll-mt-20 flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg">Jadwal jarkoman · Season {d.seasonAktif}</h2>
           <span className="text-xs text-ink-muted">Jam dalam WIB · ubah jam untuk menggeser satu jarkoman</span>
         </div>
+        <div className="mb-4"><Filter filter={filterTabel} ringkas /></div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="text-xs text-ink-muted">
@@ -154,14 +157,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </tr>
             </thead>
             <tbody>
-              {d.baris.map((b) => {
-                const total = JUMLAH_VARIABEL[b.j.jenis];
+              {barisHal.map((b) => {
+                const total = jumlahVariabel(teksTemplate(data, b.j.jenis));
                 const kosong = b.t.hasil.kosong;
                 const pilih = t?.j.id === b.j.id;
                 return (
                   <tr key={b.j.id} className={`border-b border-garis/70 last:border-0 ${pilih ? "bg-[#DDF3EF]/60" : "hover:bg-latar/60"}`}>
                     <td className="py-3 pr-4">
-                      <Link href={urlDengan(p, { j: b.j.id })} title={b.t.kelas.nama} className="font-medium hover:text-cta hover:underline">{tanpaSeason(b.t.kelas.nama, d.seasonAktif)}</Link>
+                      <Link href={urlDengan(p, { j: b.j.id, hal: String(hal) })} title={b.t.kelas.nama} className="font-medium hover:text-cta hover:underline">{tanpaSeason(b.t.kelas.nama, d.seasonAktif)}</Link>
                     </td>
                     <td className="py-3 pr-4">{b.t.sesi ? `Sesi ${b.t.sesi.nomor}${b.t.sesi.topik ? ` · ${b.t.sesi.topik}` : ""}` : "Sesi perdana"}</td>
                     <td className="py-3 pr-4">{LABEL_JENIS[b.j.jenis]}</td>
@@ -183,6 +186,27 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </table>
           {d.baris.length === 0 && <p className="py-4 text-sm text-ink-muted">Tidak ada jadwal untuk filter ini.</p>}
         </div>
+        {jumlahHal > 1 && (
+          <nav aria-label="Halaman jadwal" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p className="text-ink-muted">
+              {(hal - 1) * PER_HALAMAN + 1}–{Math.min(hal * PER_HALAMAN, d.baris.length)} dari {d.baris.length} jadwal
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {hal > 1 && (
+                <Link href={urlDengan(p, { hal: String(hal - 1) }, "#jadwal")} className="rounded-xl border border-garis px-3 py-1.5 hover:bg-latar">‹ Sebelumnya</Link>
+              )}
+              {Array.from({ length: jumlahHal }, (_, i) => i + 1).map((n) => (
+                <Link key={n} href={urlDengan(p, { hal: String(n) }, "#jadwal")} aria-current={n === hal ? "page" : undefined}
+                  className={`min-w-9 rounded-xl px-3 py-1.5 text-center ${n === hal ? "bg-samping font-semibold text-white" : "border border-garis hover:bg-latar"}`}>
+                  {n}
+                </Link>
+              ))}
+              {hal < jumlahHal && (
+                <Link href={urlDengan(p, { hal: String(hal + 1) }, "#jadwal")} className="rounded-xl border border-garis px-3 py-1.5 hover:bg-latar">Berikutnya ›</Link>
+              )}
+            </div>
+          </nav>
+        )}
       </Kartu>
     </div>
   );

@@ -12,18 +12,21 @@ Urutan ini membawa aplikasi dari mode demo ke produksi. Kerjakan dari atas ke ba
    npx supabase db push    # menjalankan 0001_skema.sql (0002 dijalankan di langkah 4)
    ```
    Kalau `db push` sekaligus mencoba menjalankan `0002_cron.sql`, isi Vault dulu (langkah 4), lalu ulangi.
+
+   **Wajib sebelum menaikkan kode versi editor template:** jalankan `0003_template.sql` (lewat `db push` atau SQL editor). Tanpa tabel `template`, semua halaman dashboard error dan dispatch berhenti mengirim notifikasi.
 3. Buka **Authentication → Users → Add user**, lalu buat akun admin (email + password). Matikan pendaftaran publik di **Authentication → Providers → Email → Allow new users to sign up: off**.
 4. Buka **SQL editor** dan isi Vault:
    ```sql
    select vault.create_secret('https://chatbot.talentiv.id', 'app_url');
    select vault.create_secret('<CRON_SECRET>', 'cron_secret');
    ```
-   Buat `CRON_SECRET` acak, misalnya dengan `openssl rand -hex 32`. Nilai yang sama dipakai di env Vercel.
+   Buat `CRON_SECRET` acak, misalnya dengan `openssl rand -hex 32`. Nilai yang sama dipakai di env Hostinger.
 
-## 2. Vercel
+## 2. Hostinger (Cloud Professional)
 
-1. Import repo ini ke Vercel.
-2. Isi Environment Variables (lihat `.env.example`):
+1. Di hPanel, buat subdomain `chatbot.talentiv.id`, lalu aktifkan SSL.
+2. Buka **Websites → Add website → Node.js web app**, hubungkan repo GitHub `Fdhlu-Rhmn/chatbot-talentiv` (branch `master`), pilih framework **Next.js**, build `npm run build`, start `npm start`.
+3. Isi Environment Variables (lihat `.env.example`):
 
    | Nama | Isi |
    |---|---|
@@ -31,11 +34,12 @@ Urutan ini membawa aplikasi dari mode demo ke produksi. Kerjakan dari atas ke ba
    | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Settings → API (rahasia, hanya server) |
    | `CRON_SECRET` | Sama dengan Vault |
    | `WA_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_BUSINESS_NUMBER`, `WA_APP_SECRET`, `WA_VERIFY_TOKEN` | Dari langkah 3 |
-   | `SUMBER_DATA` | `mock` sampai akses Supabase app.talentiv.id tersedia |
+   | `SUMBER_DATA` | `supabase` |
+   | `SUMBER_URL` | `https://kzusiiyvxeixeloytkrp.supabase.co/functions/v1/api/v1` (API app.talentiv.id, hanya dibaca) |
+   | `SUMBER_KEY` | API key `tlv_live_...` dari Talentiv (rahasia, dikirim sebagai `Authorization: Bearer`) |
    | `APP_URL` | `https://chatbot.talentiv.id` |
 
-3. Buka **Domains**, lalu tambahkan `chatbot.talentiv.id`. Di DNS talentiv.id, buat CNAME `chatbot` → `cname.vercel-dns.com`.
-4. Setelah deploy, uji: `curl -X POST -H "Authorization: Bearer <CRON_SECRET>" https://chatbot.talentiv.id/api/cron/sync` harus mengembalikan `{"kelas":3,...}`.
+4. Setelah deploy, uji: `curl -X POST -H "Authorization: Bearer <CRON_SECRET>" https://chatbot.talentiv.id/api/cron/sync` harus mengembalikan `{"kelas":N,...}`, dengan N = jumlah package yang sudah punya order paid.
 5. Jalankan `0002_cron.sql` (lewat `npx supabase db push` atau SQL editor). Lalu cek:
    ```sql
    select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;
@@ -81,6 +85,7 @@ Urutan ini membawa aplikasi dari mode demo ke produksi. Kerjakan dari atas ke ba
 
 ## 5. Sebelum go-live
 
-- [ ] Taruh infografis asli di `public/h7.png`, lalu ubah `GAMBAR_H7` di `lib/aset.ts` menjadi `"/h7.png"`.
-- [ ] Setelah akses Supabase app.talentiv.id didapat, buat `lib/sumber/supabase.ts`, pasang di `lib/sumber/index.ts`, dan set `SUMBER_DATA=supabase`.
+- [x] Taruh infografis asli di `public/h7.png`, lalu ubah `GAMBAR_H7` di `lib/aset.ts` menjadi `"/h7.png"`.
+- [x] Sambungkan API app.talentiv.id (`lib/sumber/supabase.ts`, `SUMBER_DATA=supabase`). Hanya package dengan order paid yang disync.
+- [ ] Passcode Zoom dan profil mentor belum ada di API. Minta Talentiv menambahkannya, atau hapus `{passcode}` dari template di `/template`.
 - [ ] Konfirmasi aturan jam tutup presensi (default: kirim sebelum 12.00 → 13.00, sebelum 16.00 → 17.00, selain itu 23.00).

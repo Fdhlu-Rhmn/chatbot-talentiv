@@ -43,7 +43,7 @@ function BarisVariabel({ v }: { v: Variabel }) {
             placeholder={v.multiBaris ? "Satu baris per poin profil" : `Isi ${v.label.toLowerCase()}`}
             rows={v.multiBaris ? 3 : undefined}
             className={`min-w-0 flex-1 rounded-xl border bg-kartu px-3 py-2 text-sm ${v.sumber === "kosong" ? "border-oranye" : "border-garis"}`} />
-          <button disabled={pending} className="rounded-[16px] bg-cta px-3 text-sm font-semibold text-white disabled:opacity-60">
+          <button disabled={pending} aria-busy={pending} className="rounded-[16px] bg-cta px-3 text-sm font-semibold text-white disabled:opacity-60">
             {pending ? "Menyimpan…" : "Simpan"}
           </button>
         </form>
@@ -61,7 +61,7 @@ function BarisVariabel({ v }: { v: Variabel }) {
         </div>
       )}
       {v.sumber === "manual" && (
-        <button disabled={pending} onClick={() => kirim(() => hapusOverride(v.entitas!, v.entitasId!, v.field!))}
+        <button disabled={pending} aria-busy={pending} onClick={() => kirim(() => hapusOverride(v.entitas!, v.entitasId!, v.field!))}
           className="text-xs text-cta underline-offset-2 hover:underline">
           Kembalikan ke data API
         </button>

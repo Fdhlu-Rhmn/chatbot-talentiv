@@ -18,6 +18,7 @@ export function JamKirim({ id, nilai, manual, terkunci }: { id: string; nilai: s
       {manual && !terkunci && (
         <button onClick={() => simpan(null)} className="block text-[11px] text-cta hover:underline">Pakai jam default</button>
       )}
+      {pending && <p aria-busy="true" className="text-[11px] text-ink-muted">Menyimpan…</p>}
       {pesan && <p role="alert" className="text-[11px] text-oranye">{pesan}</p>}
     </div>
   );

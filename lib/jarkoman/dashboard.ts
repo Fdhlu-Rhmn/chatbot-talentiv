@@ -4,12 +4,23 @@ import type { Jenis, Sesi } from "./types";
 import { statusTampil } from "./variabel";
 import { season } from "./waktu";
 
+// Nama kelas dari API sering diakhiri "( November 2026 )". Halaman yang sudah difilter per season membuangnya.
+export const tanpaSeason = (nama: string, season: string) =>
+  nama.replace(/\s*\(\s*([^)]*?)\s*\)\s*$/, (m, isi: string) => (isi.toLowerCase() === season.toLowerCase() ? "" : m));
+
+// Label opsi batch: season sudah dipilih di filter, program juga kalau dipilih. Buang yang berulang.
+const labelBatch = (nama: string, season: string, program: string) => {
+  const t = tanpaSeason(nama, season);
+  return program && t.startsWith(program + " ") ? t.slice(program.length + 1) : t;
+};
+
 export interface ParamDashboard {
   season?: string;
   program?: string;
   batch?: string;
   jenis?: string;
   j?: string;
+  hal?: string;
 }
 
 export interface BarisJadwal {
@@ -60,7 +71,7 @@ export function siapkanDashboard(d: DataJarkoman & { jarkoman: (JarkomanRow & { 
       { nama: "program" as const, label: "Nama program", nilai: programAktif,
         opsi: [{ value: "", label: "Semua program" }, ...program.map((x) => ({ value: x, label: x }))] },
       { nama: "batch" as const, label: "Batch", nilai: batchAktif,
-        opsi: [{ value: "", label: "Semua batch" }, ...kelasProgram.map((k) => ({ value: k.id, label: k.nama }))] },
+        opsi: [{ value: "", label: "Semua batch" }, ...kelasProgram.map((k) => ({ value: k.id, label: labelBatch(k.nama, seasonAktif, programAktif) }))] },
       { nama: "jenis" as const, label: "Jenis jarkoman", nilai: jenisAktif,
         opsi: [{ value: "", label: "Semua" }, ...JENIS.map((x) => ({ value: x, label: LABEL_JENIS[x] }))] },
     ],

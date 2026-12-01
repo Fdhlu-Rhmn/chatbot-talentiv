@@ -48,6 +48,4 @@ export function JudulHalaman({ atas, judul, aksi }: { atas?: string; judul: stri
   );
 }
 
-// Nama kelas dari API sering diakhiri "( November 2026 )". Halaman yang sudah difilter per season membuangnya.
-export const tanpaSeason = (nama: string, season: string) =>
-  nama.replace(/\s*\(\s*([^)]*?)\s*\)\s*$/, (m, isi: string) => (isi.toLowerCase() === season.toLowerCase() ? "" : m));
+export { tanpaSeason } from "@/lib/jarkoman/dashboard";
