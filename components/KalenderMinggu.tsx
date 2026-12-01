@@ -7,7 +7,6 @@ export interface ItemKalender {
   judul: string;
   sub: string;
   warna: string;
-  bentrok: boolean;
 }
 
 const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
@@ -43,8 +42,8 @@ export function KalenderMinggu({ senin, item, hrefMinggu }: { senin: Date; item:
               <div className="min-w-0 flex-1 space-y-1.5">
                 {isi.length === 0 && <p className="text-xs text-ink-muted/70 md:hidden">Tidak ada kelas</p>}
                 {isi.map((x) => (
-                  <div key={x.id} className={`rounded-lg p-2 text-xs ${x.warna} ${x.bentrok ? "outline-2 outline-[#C62828]" : ""}`}>
-                    <p className="font-semibold">{jamWib(x.mulai)} {x.bentrok && <span className="text-[#8F1D1D]">· Bentrok</span>}</p>
+                  <div key={x.id} className={`rounded-lg p-2 text-xs ${x.warna}`}>
+                    <p className="font-semibold">{jamWib(x.mulai)}</p>
                     <p className="line-clamp-2">{x.judul}</p>
                     <p className="text-ink-muted">{x.sub}</p>
                   </div>

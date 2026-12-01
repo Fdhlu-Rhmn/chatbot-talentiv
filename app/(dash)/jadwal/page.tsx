@@ -2,7 +2,6 @@ import Link from "next/link";
 import { KalenderMinggu } from "@/components/KalenderMinggu";
 import { BadgeStatus, JudulHalaman, Kartu, tanpaSeason } from "@/components/ui";
 import { muatDashboard } from "@/lib/data";
-import { cariBentrok } from "@/lib/jarkoman/bentrok";
 import { siapkanDashboard } from "@/lib/jarkoman/dashboard";
 import { bagianWib, tanggalRingkas, wib } from "@/lib/jarkoman/waktu";
 
@@ -23,7 +22,6 @@ export default async function Jadwal({ searchParams }: { searchParams: Promise<{
   const now = new Date();
   const d = siapkanDashboard(data, { season: p.season }, now);
   const sesiSeason = data.sesi.filter((s) => d.kelasTerpilih.some((k) => k.id === s.kelasId));
-  const bentrok = cariBentrok(sesiSeason);
   const warna = new Map(d.kelasTerpilih.map((k, i) => [k.id, WARNA_KELAS[i % WARNA_KELAS.length]]));
   const status = new Map(d.baris.map((b) => [`${b.j.jenis}:${b.j.sesiId ?? b.j.kelasId}`, b]));
   const sel = (jenis: string, key: string) => {
@@ -42,7 +40,7 @@ export default async function Jadwal({ searchParams }: { searchParams: Promise<{
           hrefMinggu={(iso) => `/jadwal?${new URLSearchParams({ ...(p.season ? { season: p.season } : {}), minggu: iso })}`}
           item={sesiSeason.map((s) => {
             const k = d.kelasTerpilih.find((x) => x.id === s.kelasId)!;
-            return { id: s.id, mulai: s.mulai, judul: tanpaSeason(k.nama, d.seasonAktif), sub: `Sesi ${s.nomor}${s.topik ? ` · ${s.topik}` : ""}`, warna: warna.get(k.id)!, bentrok: bentrok.has(s.id) };
+            return { id: s.id, mulai: s.mulai, judul: tanpaSeason(k.nama, d.seasonAktif), sub: `Sesi ${s.nomor}${s.topik ? ` · ${s.topik}` : ""}`, warna: warna.get(k.id)! };
           })}
         />
       </Kartu>
@@ -64,7 +62,6 @@ export default async function Jadwal({ searchParams }: { searchParams: Promise<{
               <li key={s.id} className="rounded-xl border border-garis p-3 text-sm">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-semibold">Sesi {s.nomor}{s.topik && <span className="font-normal"> · {s.topik}</span>}</p>
-                  {bentrok.has(s.id) && <Bentrok />}
                 </div>
                 <p className="mt-0.5 text-ink-muted">{tanggalRingkas(s.mulai)} · {s.mentorNama ?? "Pembicara belum diisi"}</p>
                 <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-xs">
@@ -93,7 +90,6 @@ export default async function Jadwal({ searchParams }: { searchParams: Promise<{
                     <td className="py-3 pr-4">{s.topik ?? "–"}</td>
                     <td className="whitespace-nowrap py-3 pr-4">
                       {tanggalRingkas(s.mulai)}
-                      {bentrok.has(s.id) && <span className="ml-2"><Bentrok /></span>}
                     </td>
                     <td className="py-3 pr-4">{s.mentorNama ?? "–"}</td>
                     <td className="py-3 pr-4">{sel("pengingat", s.id)}</td>
@@ -109,7 +105,3 @@ export default async function Jadwal({ searchParams }: { searchParams: Promise<{
     </div>
   );
 }
-
-const Bentrok = () => (
-  <span className="shrink-0 rounded-full bg-[#FBDADA] px-2 py-0.5 text-xs font-medium text-[#8F1D1D]">Bentrok</span>
-);
