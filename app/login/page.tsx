@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 
 import { amanNext } from "@/lib/aman";
+import { TombolMasuk } from "@/components/TombolMasuk";
 
 async function masuk(form: FormData) {
   "use server";
@@ -36,9 +37,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             className="mt-1 w-full rounded-xl border border-garis px-3 py-2.5 font-normal" />
         </label>
         {gagal && <p role="alert" className="text-sm text-oranye">Email atau password salah. Coba lagi.</p>}
-        <button className="w-full rounded-[16px] bg-cta py-3 font-semibold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta">
-          Masuk
-        </button>
+        <TombolMasuk />
       </form>
     </main>
   );

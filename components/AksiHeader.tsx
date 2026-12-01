@@ -17,7 +17,7 @@ export function TombolSinkron() {
   const { pending, pesan, jalan } = useAksi();
   return (
     <div>
-      <button disabled={pending} onClick={() => jalan(sinkronSekarang, "Data diperbarui")}
+      <button disabled={pending} aria-busy={pending} onClick={() => jalan(sinkronSekarang, "Data diperbarui")}
         className="text-xs font-semibold text-cta underline-offset-2 hover:underline disabled:opacity-60">
         {pending ? "Menyinkronkan…" : "Sinkron sekarang"}
       </button>
@@ -47,11 +47,11 @@ export function AksiHeader({ kelasIds, semuaAktif }: { kelasIds: string[]; semua
           className="rounded-[16px] border border-ink/30 bg-kartu px-4 py-2.5 text-sm font-semibold hover:bg-latar">
           Laporkan Kendala
         </button>
-        <button onClick={toggleOtomasi} disabled={otomasi.pending || kelasIds.length === 0}
+        <button onClick={toggleOtomasi} disabled={otomasi.pending || kelasIds.length === 0} aria-busy={otomasi.pending}
           className={`rounded-[16px] px-4 py-2.5 text-sm font-semibold disabled:opacity-60 ${
             semuaAktif ? "border border-ink/30 bg-kartu hover:bg-latar" : "bg-cta text-white hover:brightness-110"
           }`}>
-          {semuaAktif ? "Hentikan Otomasi" : "Mulai Otomasi"}
+          {otomasi.pending ? "Memproses…" : semuaAktif ? "Hentikan Otomasi" : "Mulai Otomasi"}
         </button>
       </div>
       {otomasi.pesan && <p role="alert" className="text-xs text-oranye">{otomasi.pesan}</p>}
@@ -75,7 +75,7 @@ export function AksiHeader({ kelasIds, semuaAktif }: { kelasIds: string[]; semua
           {kendala.pesan && <p role="alert" className="text-xs text-oranye">{kendala.pesan}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => dialog.current?.close()} className="rounded-[16px] px-4 py-2 text-sm">Batal</button>
-            <button disabled={kendala.pending} className="rounded-[16px] bg-cta px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+            <button disabled={kendala.pending} aria-busy={kendala.pending} className="rounded-[16px] bg-cta px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
               {kendala.pending ? "Mengirim…" : "Kirim laporan"}
             </button>
           </div>

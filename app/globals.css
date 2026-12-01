@@ -31,3 +31,65 @@ h1, h2, h3 {
   letter-spacing: -0.02em;
   line-height: 1.08;
 }
+
+/* Dropdown bertema. Kotak tertutup: semua browser. Daftar pilihan bertema: Chromium 135+ (appearance: base-select);
+   browser lain tetap memakai daftar bawaan OS. */
+select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231f8a7e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+select:hover { border-color: var(--color-cta); }
+select:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-cta) 20%, transparent); }
+
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  /* base-select membuat teks panjang turun baris; kunci satu baris dan potong sebelum panah
+     (teks ada di elemen dalam, jadi text-overflow tidak berlaku: potong di batas content-box). */
+  select { display: block; white-space: nowrap; overflow: clip; overflow-clip-margin: content-box; }
+  ::picker(select) {
+    margin-top: 0.35rem;
+    padding: 0.35rem;
+    border: 1px solid var(--color-garis);
+    border-radius: 14px;
+    background: var(--color-kartu);
+    box-shadow: 0 12px 32px rgb(20 53 50 / 0.14);
+    max-height: 18rem;
+  }
+  select option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    white-space: normal;
+  }
+  select option:hover, select option:focus-visible { background: var(--color-latar); outline: none; }
+  select option:checked { background: color-mix(in srgb, var(--color-cta) 14%, white); font-weight: 600; color: var(--color-samping); }
+  select option::checkmark { color: var(--color-cta); }
+}
+
+/* Tanda sedang memproses: elemen dengan aria-busy="true" mendapat spinner kecil di depan teksnya. */
+@keyframes putar {
+  to { transform: rotate(360deg); }
+}
+[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.4em;
+  vertical-align: -0.12em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: putar 0.7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [aria-busy="true"]::before { animation-duration: 2s; }
+}

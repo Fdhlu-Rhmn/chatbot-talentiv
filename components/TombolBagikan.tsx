@@ -49,7 +49,7 @@ export function TombolBagikan({ id, teks, gambar, sudah }: { id: string; teks: s
         <a href={GAMBAR_H7} download className="block text-center text-sm text-cta underline">Unduh gambar</a>
       )}
       {info && <p role="status" className="text-center text-sm text-ink-muted">{info}</p>}
-      <button disabled={selesai || pending}
+      <button disabled={selesai || pending} aria-busy={pending}
         onClick={() => start(async () => {
           const r = await tandaiSudahDikirim(id);
           if (r.ok) setSelesai(true);
